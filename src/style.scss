@@ -1,3 +1,81 @@
+@use 'sass:math';
+
+// 375pxのレイアウトを、SPでは画面幅、PCでは幅500pxにそろえる。
+@function scaled($value) {
+  @return calc(var(--layout-unit) * #{math.div($value, 1px)});
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
   margin: 0;
+  background: #deded8;
+  color: #252723;
+  font-family: system-ui, sans-serif;
+}
+
+#app {
+  --layout-unit: calc(100vw / 375);
+  width: 100%;
+  margin-inline: auto;
+
+  @media (min-width: 768px) {
+    --layout-unit: calc(500px / 375);
+    width: 500px;
+  }
+}
+
+.game-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 8;
+
+  #app[data-screen='playing'] & { touch-action: none; }
+}
+
+#game {
+  position: absolute;
+  inset: 0;
+
+  canvas { display: block; }
+}
+
+.game-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.game-header {
+  position: absolute;
+  top: scaled(48px);
+  width: 100%;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: scaled(22px);
+    font-weight: 700;
+    line-height: 1.4;
+  }
+}
+
+.preview {
+  position: absolute;
+  top: scaled(488px);
+  left: scaled(19.5px);
+  margin: 0;
+
+  img {
+    display: block;
+    width: scaled(72px);
+    height: scaled(72px);
+  }
+
+  figcaption {
+    margin-top: scaled(6px);
+    font-size: scaled(12px);
+    line-height: 1.4;
+    text-align: center;
+  }
 }

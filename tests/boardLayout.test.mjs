@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { BOARD_X, BOARD_Y, cellPosition, constrainDrag, containsCell, TILE_SIZE } from '../src/boardLayout.ts'
+
+test('盤面内の各位置は1マスだけに属し、盤面の外では成立しない', () => {
+  for (let index = 0; index < 9; index++) {
+    const { x, y } = cellPosition(index)
+    for (const [px, py] of [[x, y], [x + TILE_SIZE / 2, y + TILE_SIZE / 2], [x + TILE_SIZE - 0.01, y + TILE_SIZE - 0.01]]) {
+      const hits = Array.from({ length: 9 }, (_, cell) => cell).filter(cell => containsCell(cell, px, py))
+      assert.deepEqual(hits, [index])
+    }
+  }
+  for (const [x, y] of [[BOARD_X - 1, BOARD_Y], [BOARD_X + 336, BOARD_Y], [BOARD_X, BOARD_Y - 1], [BOARD_X, BOARD_Y + 336]]) {
+    assert.equal(Array.from({ length: 9 }, (_, cell) => containsCell(cell, x, y)).some(Boolean), false)
+  }
+})
+
+test('スワイプは上下左右の空白方向だけに動き、元の位置と空白を越えない', () => {
+  const from = 4
+  const start = cellPosition(from)
+  for (const to of [1, 3, 5, 7]) {
+    const end = cellPosition(to)
+    const dx = Math.sign(end.x - start.x)
+    const dy = Math.sign(end.y - start.y)
+    assert.deepEqual(constrainDrag(from, to, start.x + dx * 56, start.y + dy * 56), {
+      x: start.x + dx * 56, y: start.y + dy * 56,
+    })
+    assert.deepEqual(constrainDrag(from, to, start.x + dx * 500, start.y + dy * 500), end)
+    assert.deepEqual(constrainDrag(from, to, start.x - dx * 500, start.y - dy * 500), start)
+    const position = constrainDrag(from, to, start.x + 99, start.y + 99)
+    if (dx === 0) assert.equal(position.x, start.x)
+    if (dy === 0) assert.equal(position.y, start.y)
+  }
+})
+
+test('ピースの位置が空白まで制限されても、指を空白の外で離したら成立しない', () => {
+  const target = cellPosition(5)
+  assert.deepEqual(constrainDrag(4, 5, 999, target.y), target)
+  assert.equal(containsCell(5, 999, target.y), false)
+  assert.equal(containsCell(5, target.x + 56, target.y + 56), true)
+  assert.equal(containsCell(5, cellPosition(4).x + 56, target.y + 56), false)
+})
