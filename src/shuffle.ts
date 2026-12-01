@@ -3,8 +3,8 @@ import type { BoardSize } from './puzzle.ts'
 
 // 難易度を調整する仮値。最短手数を保証する値ではない。
 export const SHUFFLE_COUNTS: Record<BoardSize, number> = { 3: 24, 4: 48 }
-export const SHUFFLE_DURATION_MS = 1_000
-export const SHUFFLE_PREVIEW_MS = 150
+export const SHUFFLE_DURATION_MS = 2_000
+export const SHUFFLE_PREVIEW_MS = 1_000
 
 export function generateShuffle(size: BoardSize, count: number, random: () => number = Math.random): number[] {
   if (!Number.isSafeInteger(count) || count < 1) throw new RangeError('Invalid shuffle count')

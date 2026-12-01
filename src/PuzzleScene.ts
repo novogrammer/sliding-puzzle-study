@@ -6,6 +6,8 @@ import { BOARD_WIDTH, BOARD_X, BOARD_Y, cellPosition, constrainDrag, containsCel
 import { generateShuffle, SHUFFLE_COUNTS, SHUFFLE_DURATION_MS, SHUFFLE_PREVIEW_MS } from './shuffle'
 import { PlaySession } from './PlaySession'
 import type { GameUI } from './GameUI'
+import { AUDIO_ASSETS } from './audioAssets'
+import { GameAudio } from './GameAudio'
 
 const TEXTURE = 'puzzle'
 const MOVE_DURATION_MS = 250
@@ -35,6 +37,9 @@ export class PuzzleScene extends Phaser.Scene {
   private shuffleSteps: number[] = []
   private shuffleIndex = 0
   private shuffleStartedAt = 0
+  private audio: GameAudio | undefined
+  private audioStarting = false
+  private shuffleElapsed = 0
   private readonly ui: GameUI
 
   constructor(ui: GameUI) {
@@ -44,10 +49,13 @@ export class PuzzleScene extends Phaser.Scene {
 
   preload() {
     this.load.image(TEXTURE, imageUrl)
+    for (const asset of AUDIO_ASSETS) this.load.audio(asset.key, asset.url)
   }
 
   create() {
     this.session = new PlaySession()
+    this.audio = new GameAudio(this.sound, this.cache.audio)
+    this.audio.setHidden(document.hidden)
     this.session.setHidden(document.hidden, performance.now())
     this.cameras.main.setOrigin(0, 0).setZoom(2)
     this.add.rectangle(BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_WIDTH, 0x000000).setOrigin(0)
@@ -66,6 +74,7 @@ export class PuzzleScene extends Phaser.Scene {
     const cancel = () => this.cancelPress()
     const onVisibilityChange = () => {
       this.session.setHidden(document.hidden, performance.now())
+      this.audio?.setHidden(document.hidden)
       if (document.hidden) cancel()
     }
     window.addEventListener('blur', cancel)
@@ -73,6 +82,8 @@ export class PuzzleScene extends Phaser.Scene {
     const unsubscribe = this.ui.listen(size => this.selectSize(size), () => this.start(), () => this.returnToReady())
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.cancelPress()
+      this.audio?.destroy()
+      this.audio = undefined
       unsubscribe()
       window.removeEventListener('blur', cancel)
       document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -87,10 +98,10 @@ export class PuzzleScene extends Phaser.Scene {
   }
 
   update() {
-    if (this.session.phase === 'shuffling' && !document.hidden) this.updateShuffle()
+    if (this.session.phase === 'shuffling' && !document.hidden && !this.audioStarting) this.updateShuffle()
     if (this.session.phase === 'playing') this.ui.updateTime(this.session.elapsedAt(performance.now()))
     const showBorders = this.session.phase === 'playing'
-      || (this.session.phase === 'shuffling' && this.time.now - this.shuffleStartedAt >= SHUFFLE_PREVIEW_MS)
+      || (this.session.phase === 'shuffling' && this.shuffleElapsed >= SHUFFLE_PREVIEW_MS)
     const hue = ((this.time.now - this.hueStartedAt) % 1_000) / 1_000
     const color = Phaser.Display.Color.HSVToRGB(hue, 1, 1).color
     for (const { image, border } of this.tiles) {
@@ -140,20 +151,26 @@ export class PuzzleScene extends Phaser.Scene {
     this.buildBoard()
   }
 
-  private start() {
+  private async start() {
     if (this.session.phase !== 'ready') return
     const steps = generateShuffle(this.session.size, SHUFFLE_COUNTS[this.session.size])
     if (!this.session.start()) return
     this.buildBoard()
     this.shuffleSteps = steps
     this.shuffleIndex = 0
+    this.shuffleElapsed = 0
+    this.audioStarting = true
+    this.ui.show('shuffling', this.session.size)
+    await this.audio!.start()
+    if (!this.audio) return
+    this.audioStarting = false
     this.shuffleStartedAt = this.time.now
     this.hueStartedAt = this.time.now + SHUFFLE_PREVIEW_MS
-    this.ui.show('shuffling', this.session.size)
   }
 
   private updateShuffle() {
-    const elapsed = this.time.now - this.shuffleStartedAt - SHUFFLE_PREVIEW_MS
+    this.shuffleElapsed = this.audio?.elapsedMs() ?? this.time.now - this.shuffleStartedAt
+    const elapsed = this.shuffleElapsed - SHUFFLE_PREVIEW_MS
     if (elapsed < 0) return
     this.filler!.setVisible(false)
     const progress = Math.min(1, elapsed / (SHUFFLE_DURATION_MS - SHUFFLE_PREVIEW_MS)) * this.shuffleSteps.length
@@ -253,7 +270,7 @@ export class PuzzleScene extends Phaser.Scene {
     const { x, y } = cellPosition(press.to, this.session.size)
     this.moving = true
     const finish = () => {
-      this.session.move(press.from, performance.now())
+      if (this.session.move(press.from, performance.now())) this.audio?.playMove()
       this.moving = false
       if (this.session.phase === 'result') this.complete()
     }
@@ -266,6 +283,7 @@ export class PuzzleScene extends Phaser.Scene {
   }
 
   private complete() {
+    this.audio?.finish()
     for (const tile of this.tiles) tile.border.clear()
     this.filler!.setVisible(true)
     this.ui.showResult(this.session.elapsedAt(performance.now()), this.session.moves, this.session.size)
