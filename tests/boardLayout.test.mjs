@@ -40,3 +40,17 @@ test('ピースの位置が空白まで制限されても、指を空白の外�
   assert.equal(containsCell(5, target.x + 56, target.y + 56), true)
   assert.equal(containsCell(5, cellPosition(4).x + 56, target.y + 56), false)
 })
+
+test('4×4は84pxずつで盤面を埋め、端の判定とスワイプにも同じサイズを使う', () => {
+  for (let index = 0; index < 16; index++) {
+    const cell = cellPosition(index, 4)
+    assert.equal(containsCell(index, cell.x + 42, cell.y + 42, 4), true)
+    const hits = Array.from({ length: 16 }, (_, i) => i).filter(i => containsCell(i, cell.x, cell.y, 4))
+    assert.deepEqual(hits, [index])
+  }
+  const start = cellPosition(14, 4)
+  const end = cellPosition(15, 4)
+  assert.equal(end.x - start.x, 84)
+  assert.deepEqual(constrainDrag(14, 15, 999, -999, 4), end)
+  assert.equal(containsCell(15, end.x + 84, end.y, 4), false)
+})

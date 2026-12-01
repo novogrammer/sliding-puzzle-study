@@ -1,8 +1,9 @@
 export const BOARD_SIZE = 3
 export const EMPTY = 0
+export type BoardSize = 3 | 4
 
-export function createSolvedBoard(): number[] {
-  return [1, 2, 3, 4, 5, 6, 7, 8, EMPTY]
+export function createSolvedBoard(size: BoardSize = BOARD_SIZE): number[] {
+  return Array.from({ length: size ** 2 }, (_, index) => (index + 1) % (size ** 2))
 }
 
 export function getMoveTarget(board: readonly number[], index: number): number | null {
@@ -11,8 +12,10 @@ export function getMoveTarget(board: readonly number[], index: number): number |
   }
   const emptyIndex = board.indexOf(EMPTY)
   if (emptyIndex < 0) return null
-  const distance = Math.abs(index % BOARD_SIZE - emptyIndex % BOARD_SIZE)
-    + Math.abs(Math.floor(index / BOARD_SIZE) - Math.floor(emptyIndex / BOARD_SIZE))
+  const size = Math.sqrt(board.length)
+  if (size !== 3 && size !== 4) return null
+  const distance = Math.abs(index % size - emptyIndex % size)
+    + Math.abs(Math.floor(index / size) - Math.floor(emptyIndex / size))
   return distance === 1 ? emptyIndex : null
 }
 
@@ -26,8 +29,8 @@ export function moveTile(board: readonly number[], index: number): number[] | nu
 }
 
 export function isSolved(board: readonly number[]): boolean {
-  return board.length === BOARD_SIZE ** 2
-    && board.every((tile, index) => tile === (index + 1) % (BOARD_SIZE ** 2))
+  return (board.length === 9 || board.length === 16)
+    && board.every((tile, index) => tile === (index + 1) % board.length)
 }
 
 export function createFixedBoard(): number[] {

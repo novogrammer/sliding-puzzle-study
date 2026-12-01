@@ -1,14 +1,14 @@
 import Phaser from 'phaser'
 import { PuzzleScene } from './PuzzleScene'
+import { GameUI } from './GameUI'
 import imageUrl from './assets/puzzle-gradient.png'
 import './style.scss'
 
 const root = document.querySelector<HTMLElement>('#app')!
-const title = document.querySelector<HTMLElement>('#game-title')!
 const preview = document.querySelector<HTMLImageElement>('#preview')!
-root.dataset.screen = 'playing'
-title.textContent = 'スライディングパズル'
+root.dataset.screen = 'loading'
 preview.src = imageUrl
+const ui = new GameUI(root)
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -22,11 +22,7 @@ const game = new Phaser.Game({
     mouse: { preventDefaultWheel: false },
   },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: new PuzzleScene(() => {
-    title.textContent = 'クリア'
-    root.dataset.screen = 'complete'
-    document.querySelector('#game')!.setAttribute('aria-label', '完成したパズル画像')
-  }),
+  scene: new PuzzleScene(ui),
 })
 
 if (import.meta.hot) import.meta.hot.dispose(() => game.destroy(true))

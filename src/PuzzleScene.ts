@@ -1,11 +1,15 @@
 import Phaser from 'phaser'
 import imageUrl from './assets/puzzle-gradient.png'
-import { BOARD_SIZE, createFixedBoard, EMPTY, getMoveTarget, isSolved, moveTile } from './puzzle'
-import { BOARD_WIDTH, BOARD_X, BOARD_Y, cellPosition, constrainDrag, containsCell, TILE_SIZE } from './boardLayout'
+import { EMPTY, getMoveTarget } from './puzzle'
+import type { BoardSize } from './puzzle'
+import { BOARD_WIDTH, BOARD_X, BOARD_Y, cellPosition, constrainDrag, containsCell } from './boardLayout'
+import { generateShuffle, SHUFFLE_COUNTS, SHUFFLE_DURATION_MS, SHUFFLE_PREVIEW_MS } from './shuffle'
+import { PlaySession } from './PlaySession'
+import type { GameUI } from './GameUI'
 
 const TEXTURE = 'puzzle'
 const MOVE_DURATION_MS = 250
-const DRAG_DISTANCE = 12 // Canvas座標。基準レイアウトでは6px。操作感に応じて調整する。
+const DRAG_DISTANCE = 12 // Canvas座標。375px基準では6px。操作感に応じて調整する。
 
 interface TileView {
   value: number
@@ -22,17 +26,20 @@ interface Press {
 }
 
 export class PuzzleScene extends Phaser.Scene {
-  private board = createFixedBoard()
+  private session = new PlaySession()
   private tiles: TileView[] = []
+  private filler: Phaser.GameObjects.Image | undefined
   private press: Press | undefined
   private moving = false
-  private completed = false
   private hueStartedAt = 0
-  private readonly onComplete: () => void
+  private shuffleSteps: number[] = []
+  private shuffleIndex = 0
+  private shuffleStartedAt = 0
+  private readonly ui: GameUI
 
-  constructor(onComplete: () => void) {
+  constructor(ui: GameUI) {
     super('puzzle')
-    this.onComplete = onComplete
+    this.ui = ui
   }
 
   preload() {
@@ -40,35 +47,12 @@ export class PuzzleScene extends Phaser.Scene {
   }
 
   create() {
-    this.board = createFixedBoard()
-    this.tiles = []
-    this.press = undefined
-    this.moving = false
-    this.completed = false
-    this.hueStartedAt = this.time.now
+    this.session = new PlaySession()
+    this.session.setHidden(document.hidden, performance.now())
     this.cameras.main.setOrigin(0, 0).setZoom(2)
     this.add.rectangle(BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_WIDTH, 0x000000).setOrigin(0)
-
-    const texture = this.textures.get(TEXTURE)
-    const sourceSize = 720 / BOARD_SIZE
-    for (let value = 1; value <= BOARD_SIZE ** 2; value++) {
-      const index = value - 1
-      if (!texture.has(String(value))) {
-        texture.add(String(value), 0, index % BOARD_SIZE * sourceSize,
-          Math.floor(index / BOARD_SIZE) * sourceSize, sourceSize, sourceSize)
-      }
-    }
-
-    this.board.forEach((value, index) => {
-      if (value === EMPTY) return
-      const { x, y } = cellPosition(index)
-      const image = this.add.image(x, y, TEXTURE, String(value))
-        .setOrigin(0).setDisplaySize(TILE_SIZE, TILE_SIZE)
-      const border = this.add.graphics()
-      image.setInteractive()
-      this.input.setDraggable(image)
-      this.tiles.push({ value, image, border })
-    })
+    this.buildBoard()
+    this.ui.show('ready', this.session.size)
 
     this.input.dragDistanceThreshold = DRAG_DISTANCE
     this.input.dragTimeThreshold = 0
@@ -81,12 +65,15 @@ export class PuzzleScene extends Phaser.Scene {
 
     const cancel = () => this.cancelPress()
     const onVisibilityChange = () => {
+      this.session.setHidden(document.hidden, performance.now())
       if (document.hidden) cancel()
     }
     window.addEventListener('blur', cancel)
     document.addEventListener('visibilitychange', onVisibilityChange)
+    const unsubscribe = this.ui.listen(size => this.selectSize(size), () => this.start(), () => this.returnToReady())
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.cancelPress()
+      unsubscribe()
       window.removeEventListener('blur', cancel)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       this.input.off('pointerdown', this.pointerDown, this)
@@ -97,25 +84,117 @@ export class PuzzleScene extends Phaser.Scene {
       this.input.off('dragend', this.dragEnd, this)
       this.tweens.killAll()
     })
-    this.update()
   }
 
   update() {
-    if (this.completed) return
+    if (this.session.phase === 'shuffling' && !document.hidden) this.updateShuffle()
+    if (this.session.phase === 'playing') this.ui.updateTime(this.session.elapsedAt(performance.now()))
+    const showBorders = this.session.phase === 'playing'
+      || (this.session.phase === 'shuffling' && this.time.now - this.shuffleStartedAt >= SHUFFLE_PREVIEW_MS)
     const hue = ((this.time.now - this.hueStartedAt) % 1_000) / 1_000
     const color = Phaser.Display.Color.HSVToRGB(hue, 1, 1).color
     for (const { image, border } of this.tiles) {
-      border.clear().lineStyle(1, color, 1)
-        .strokeRect(image.x + 0.5, image.y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1)
+      border.clear()
+      if (showBorders) border.lineStyle(1, color, 1)
+        .strokeRect(image.x + 0.5, image.y + 0.5, this.tileSize - 1, this.tileSize - 1)
     }
   }
 
+  private get tileSize() { return BOARD_WIDTH / this.session.size }
+
+  private frame(value: number) { return `${this.session.size}-${value}` }
+
+  private buildBoard() {
+    this.cancelPress()
+    for (const tile of this.tiles) {
+      tile.image.destroy()
+      tile.border.destroy()
+    }
+    this.filler?.destroy()
+    this.tiles = []
+    const size = this.session.size
+    const texture = this.textures.get(TEXTURE)
+    const sourceSize = 720 / size
+    for (let value = 1; value <= size ** 2; value++) {
+      const index = value - 1
+      if (!texture.has(this.frame(value))) {
+        texture.add(this.frame(value), 0, index % size * sourceSize,
+          Math.floor(index / size) * sourceSize, sourceSize, sourceSize)
+      }
+    }
+    this.session.board.forEach((value, index) => {
+      if (value === EMPTY) return
+      const { x, y } = cellPosition(index, size)
+      const image = this.add.image(x, y, TEXTURE, this.frame(value))
+        .setOrigin(0).setDisplaySize(this.tileSize, this.tileSize).setInteractive()
+      this.input.setDraggable(image)
+      this.tiles.push({ value, image, border: this.add.graphics() })
+    })
+    const { x, y } = cellPosition(size ** 2 - 1, size)
+    this.filler = this.add.image(x, y, TEXTURE, this.frame(size ** 2))
+      .setOrigin(0).setDisplaySize(this.tileSize, this.tileSize)
+  }
+
+  private selectSize(size: BoardSize) {
+    if (!this.session.selectSize(size)) return
+    this.buildBoard()
+  }
+
+  private start() {
+    if (this.session.phase !== 'ready') return
+    const steps = generateShuffle(this.session.size, SHUFFLE_COUNTS[this.session.size])
+    if (!this.session.start()) return
+    this.buildBoard()
+    this.shuffleSteps = steps
+    this.shuffleIndex = 0
+    this.shuffleStartedAt = this.time.now
+    this.hueStartedAt = this.time.now + SHUFFLE_PREVIEW_MS
+    this.ui.show('shuffling', this.session.size)
+  }
+
+  private updateShuffle() {
+    const elapsed = this.time.now - this.shuffleStartedAt - SHUFFLE_PREVIEW_MS
+    if (elapsed < 0) return
+    this.filler!.setVisible(false)
+    const progress = Math.min(1, elapsed / (SHUFFLE_DURATION_MS - SHUFFLE_PREVIEW_MS)) * this.shuffleSteps.length
+    const finishedSteps = Math.min(this.shuffleSteps.length, Math.floor(progress))
+    // 描画間隔が空いても、採用した手順と最終盤面を一致させる。
+    while (this.shuffleIndex < finishedSteps) {
+      const from = this.shuffleSteps[this.shuffleIndex]
+      const tile = this.tiles.find(tile => tile.value === this.session.board[from])!
+      const to = getMoveTarget(this.session.board, from)!
+      const { x, y } = cellPosition(to, this.session.size)
+      tile.image.setPosition(x, y)
+      this.session.shuffleMove(from)
+      this.shuffleIndex++
+    }
+    if (this.shuffleIndex === this.shuffleSteps.length) {
+      this.session.beginPlaying(performance.now())
+      this.ui.show('playing', this.session.size)
+      return
+    }
+    const from = this.shuffleSteps[this.shuffleIndex]
+    const to = getMoveTarget(this.session.board, from)!
+    const start = cellPosition(from, this.session.size)
+    const end = cellPosition(to, this.session.size)
+    const fraction = progress - finishedSteps
+    this.tiles.find(tile => tile.value === this.session.board[from])!.image.setPosition(
+      Phaser.Math.Linear(start.x, end.x, fraction), Phaser.Math.Linear(start.y, end.y, fraction),
+    )
+  }
+
+  private returnToReady() {
+    if (!this.session.returnToReady()) return
+    this.buildBoard()
+    this.ui.show('ready', this.session.size)
+  }
+
   private pointerDown(pointer: Phaser.Input.Pointer, objects: Phaser.GameObjects.GameObject[]) {
-    if (this.press || this.moving || this.completed || !pointer.primaryDown) return
+    if (this.press || this.moving || this.session.phase !== 'playing' || !pointer.primaryDown || document.hidden) return
     const tile = this.tiles.find(tile => objects.includes(tile.image))
-    const from = tile ? this.board.indexOf(tile.value) : -1
+    const from = tile ? this.session.board.indexOf(tile.value) : -1
     // 空白や無効なピースを触った場合も、その指を離すまでは別の指を受け付けない。
-    this.press = { pointerId: pointer.id, from, to: getMoveTarget(this.board, from), tile, dragging: false }
+    this.press = { pointerId: pointer.id, from, to: getMoveTarget(this.session.board, from), tile, dragging: false }
   }
 
   private pointerUp(pointer: Phaser.Input.Pointer) {
@@ -127,7 +206,7 @@ export class PuzzleScene extends Phaser.Scene {
     }
     this.press = undefined
     const position = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
-    if (press.tile && press.to !== null && containsCell(press.from, position.x, position.y)) {
+    if (press.tile && press.to !== null && containsCell(press.from, position.x, position.y, this.session.size)) {
       this.move(press, true)
     }
   }
@@ -138,14 +217,13 @@ export class PuzzleScene extends Phaser.Scene {
 
   private dragStart(pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.GameObject) {
     if (this.press?.pointerId !== pointer.id || this.press.tile?.image !== object) return
-    // ドラッグが始まった操作は、取り消してもタップには戻さない。
     this.press.dragging = true
   }
 
   private drag(pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.GameObject, x: number, y: number) {
     const press = this.press
     if (!press || press.pointerId !== pointer.id || press.tile?.image !== object || press.to === null) return
-    const position = constrainDrag(press.from, press.to, x, y)
+    const position = constrainDrag(press.from, press.to, x, y, this.session.size)
     press.tile.image.setPosition(position.x, position.y)
   }
 
@@ -154,7 +232,7 @@ export class PuzzleScene extends Phaser.Scene {
     if (!press || press.pointerId !== pointer.id || press.tile?.image !== object) return
     const position = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
     if (!pointer.wasCanceled && pointer.upElement === this.game.canvas
-      && press.to !== null && containsCell(press.to, position.x, position.y)) {
+      && press.to !== null && containsCell(press.to, position.x, position.y, this.session.size)) {
       this.press = undefined
       this.move(press, false)
     } else {
@@ -164,22 +242,20 @@ export class PuzzleScene extends Phaser.Scene {
 
   private cancelPress() {
     if (this.press?.tile) {
-      const { x, y } = cellPosition(this.press.from)
+      const { x, y } = cellPosition(this.press.from, this.session.size)
       this.press.tile.image.setPosition(x, y)
     }
     this.press = undefined
   }
 
   private move(press: Press, animate: boolean) {
-    if (!press.tile || press.to === null) return
-    const next = moveTile(this.board, press.from)
-    if (!next) return
-    const { x, y } = cellPosition(press.to)
+    if (!press.tile || press.to === null || this.session.phase !== 'playing') return
+    const { x, y } = cellPosition(press.to, this.session.size)
     this.moving = true
     const finish = () => {
-      this.board = next
+      this.session.move(press.from, performance.now())
       this.moving = false
-      if (isSolved(this.board)) this.complete()
+      if (this.session.phase === 'result') this.complete()
     }
     if (animate) {
       this.tweens.add({ targets: press.tile.image, x, y, duration: MOVE_DURATION_MS, ease: 'Linear', onComplete: finish })
@@ -190,14 +266,8 @@ export class PuzzleScene extends Phaser.Scene {
   }
 
   private complete() {
-    this.completed = true
-    for (const tile of this.tiles) {
-      tile.border.clear()
-      tile.image.disableInteractive()
-    }
-    const { x, y } = cellPosition(BOARD_SIZE ** 2 - 1)
-    this.add.image(x, y, TEXTURE, String(BOARD_SIZE ** 2))
-      .setOrigin(0).setDisplaySize(TILE_SIZE, TILE_SIZE)
-    this.onComplete()
+    for (const tile of this.tiles) tile.border.clear()
+    this.filler!.setVisible(true)
+    this.ui.showResult(this.session.elapsedAt(performance.now()), this.session.moves, this.session.size)
   }
 }

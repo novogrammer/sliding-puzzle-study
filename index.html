@@ -6,17 +6,29 @@
     <title>sliding-puzzle-study</title>
   </head>
   <body>
-    <main id="app" data-screen="playing">
+    <main id="app" data-screen="loading">
       <div class="game-screen">
-        <div id="game" role="img" aria-label="タップまたはスワイプで動かす3×3のパズル"></div>
+        <div id="game" role="img" aria-label="パズル画像"></div>
         <div class="game-ui">
           <header class="game-header">
-            <h1 id="game-title" aria-live="polite">スライディングパズル</h1>
+            <h1 id="game-title">スライディングパズル</h1>
+            <fieldset id="size-choices" disabled>
+              <legend class="visually-hidden">盤面サイズ</legend>
+              <label><input type="radio" name="board-size" value="3" checked /><span>3×3</span></label>
+              <label><input type="radio" name="board-size" value="4" /><span>4×4</span></label>
+            </fieldset>
+            <p id="hud" class="time-display" hidden><span id="elapsed-time">0.00</span><span class="unit">秒</span></p>
+            <section id="result" tabindex="-1" aria-labelledby="game-title" hidden>
+              <p class="time-display"><span id="result-time">0.00</span><span class="unit">秒</span></p>
+              <p class="moves-display">移動回数 <span id="result-moves">0</span></p>
+            </section>
           </header>
-          <figure class="preview">
+          <figure class="preview" hidden>
             <img id="preview" alt="完成見本のグラデーション画像" width="720" height="720" />
             <figcaption>完成見本</figcaption>
           </figure>
+          <button id="game-action" type="button" disabled>スタート</button>
+          <p id="game-status" class="visually-hidden" role="status"></p>
         </div>
       </div>
     </main>
