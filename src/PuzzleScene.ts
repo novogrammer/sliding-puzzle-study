@@ -161,7 +161,7 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.session.phase !== 'ready') return
     const steps = generateShuffle(this.session.size, SHUFFLE_COUNTS[this.session.size])
     if (!this.session.start()) return
-    this.mascot?.reset()
+    this.mascot?.shuffle()
     this.buildBoard()
     this.shuffleSteps = steps
     this.shuffleIndex = 0
@@ -194,6 +194,7 @@ export class PuzzleScene extends Phaser.Scene {
     }
     if (this.shuffleIndex === this.shuffleSteps.length) {
       this.session.beginPlaying(performance.now())
+      this.mascot?.think()
       this.ui.show('playing', this.session.size)
       return
     }

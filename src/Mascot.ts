@@ -13,6 +13,7 @@ export class Mascot {
   private readonly graphics: Phaser.GameObjects.Graphics
   private readonly shadow: Phaser.GameObjects.Ellipse
   private celebration: Phaser.Tweens.TweenChain | undefined
+  private sway: Phaser.Tweens.Tween | undefined
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene
@@ -21,12 +22,32 @@ export class Mascot {
     this.graphics = scene.add.graphics()
     this.body = scene.add.container(X, Y, [this.graphics]).setDepth(20)
     // 装飾なので入力判定は付けず、盤面やHTMLボタンの操作を遮らない。
-    this.draw(false)
+    this.draw('idle')
+  }
+
+  shuffle() {
+    this.reset()
+    this.draw('shuffling')
+    this.body.setX(X - 3).setAngle(-3)
+    this.sway = this.scene.tweens.add({
+      targets: this.body,
+      x: X + 3,
+      angle: 3,
+      duration: 400,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: -1,
+    })
+  }
+
+  think() {
+    this.reset()
+    this.draw('thinking')
   }
 
   celebrate() {
     this.reset()
-    this.draw(true)
+    this.draw('happy')
     this.celebration = this.scene.tweens.chain({
       targets: this.body,
       tweens: [
@@ -42,10 +63,12 @@ export class Mascot {
   }
 
   reset() {
+    this.sway?.stop()
+    this.sway = undefined
     this.celebration?.stop()
     this.celebration = undefined
-    this.body.setPosition(X, Y).setScale(1)
-    this.draw(false)
+    this.body.setPosition(X, Y).setScale(1).setAngle(0)
+    this.draw('idle')
     this.update()
   }
 
@@ -55,22 +78,26 @@ export class Mascot {
   }
 
   destroy() {
+    this.sway?.stop()
+    this.sway = undefined
     this.celebration?.stop()
     this.celebration = undefined
     this.body.destroy()
     this.shadow.destroy()
   }
 
-  private draw(happy: boolean) {
+  private draw(pose: 'idle' | 'shuffling' | 'thinking' | 'happy') {
+    const happy = pose === 'happy'
+    const thinking = pose === 'thinking'
     const graphics = this.graphics
     graphics.clear()
     graphics.fillStyle(BODY_COLOR)
     graphics.fillEllipse(-12, -3, 16, 7)
     graphics.fillEllipse(12, -3, 16, 7)
     graphics.fillEllipse(-25, happy ? -40 : -22, 10, 17)
-    graphics.fillEllipse(25, happy ? -40 : -22, 10, 17)
-    graphics.fillCircle(-15, -49, 9)
-    graphics.fillCircle(15, -49, 9)
+    if (!thinking) graphics.fillEllipse(25, happy ? -40 : -22, 10, 17)
+    graphics.fillCircle(-15, thinking ? -51 : -49, 9)
+    graphics.fillCircle(15, thinking ? -47 : -49, 9)
     graphics.fillEllipse(0, -27, 46, 50)
     graphics.fillStyle(0xc4e9dc)
     graphics.fillEllipse(-7, -41, 11, 6)
@@ -86,12 +113,20 @@ export class Mascot {
       }
       graphics.fillEllipse(0, -23, 10, 12)
     } else {
-      graphics.fillCircle(-9, -33, 2.5)
-      graphics.fillCircle(9, -33, 2.5)
+      const lookX = pose === 'shuffling' || thinking ? -2 : 0
+      graphics.fillCircle(-9 + lookX, thinking ? -36 : -33, 2.5)
+      graphics.fillCircle(9 + lookX, thinking ? -32 : -33, 2.5)
       graphics.lineStyle(2, FACE_COLOR)
-      graphics.beginPath()
-      graphics.arc(0, -27, 6, 0, Math.PI)
-      graphics.strokePath()
+      if (thinking) {
+        graphics.lineBetween(-3, -23, 2, -22)
+        graphics.fillStyle(BODY_COLOR)
+        graphics.fillEllipse(17, -18, 14, 10)
+        graphics.fillCircle(8, -22, 5)
+      } else {
+        graphics.beginPath()
+        graphics.arc(0, -27, 6, 0, Math.PI)
+        graphics.strokePath()
+      }
     }
   }
 }
