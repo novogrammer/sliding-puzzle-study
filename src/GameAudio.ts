@@ -4,7 +4,6 @@ import { BgmPlayer } from './BgmPlayer.ts'
 export class GameAudio {
   private readonly manager: Phaser.Sound.BaseSoundManager
   private readonly context: AudioContext | undefined
-  private readonly musicGain: GainNode | undefined
   private readonly bgm: BgmPlayer | undefined
   private hidden = false
   private active = false
@@ -19,10 +18,7 @@ export class GameAudio {
     if ('context' in manager && 'destination' in manager) {
       const webAudio = manager as Phaser.Sound.WebAudioSoundManager
       this.context = webAudio.context
-      this.musicGain = this.context.createGain()
-      this.musicGain.gain.value = 0.7
-      this.musicGain.connect(webAudio.destination)
-      this.bgm = new BgmPlayer(this.context, this.musicGain, {
+      this.bgm = new BgmPlayer(this.context, webAudio.destination, {
         intro: cache.get('bgm-intro'),
         loop: cache.get('bgm-loop'),
         outro: cache.get('bgm-outro'),
@@ -58,7 +54,7 @@ export class GameAudio {
   }
 
   playMove() {
-    if (!this.hidden) this.manager.play('piece-move', { volume: 0.8 })
+    if (!this.hidden) this.manager.play('piece-move')
   }
 
   finish() { if (this.active) this.bgm!.finish() }
@@ -82,6 +78,5 @@ export class GameAudio {
     this.active = false
     this.bgm?.stop()
     this.manager.stopByKey('piece-move')
-    this.musicGain?.disconnect()
   }
 }
