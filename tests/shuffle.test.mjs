@@ -28,7 +28,7 @@ for (const size of [3, 4]) {
         board = moveTile(board, from)
       }
       assert.equal(isSolved(board), false)
-      assert.deepEqual([...board].sort((a, b) => a - b), Array.from({ length: size ** 2 }, (_, i) => i))
+      assert.deepEqual([...board.tiles].sort((a, b) => a - b), Array.from({ length: size ** 2 }, (_, i) => i))
       for (const index of undo.reverse()) board = moveTile(board, index)
       assert.deepEqual(board, createSolvedBoard(size))
     }
@@ -44,10 +44,10 @@ test('完成に戻った手順は全体を破棄し、指定回数の新しい�
     let board = createSolvedBoard(3)
     let previousEmpty = -1
     for (const from of path) {
-      const options = board.flatMap((_, i) => i !== previousEmpty && getMoveTarget(board, i) !== null ? [i] : [])
+      const options = board.tiles.flatMap((_, i) => i !== previousEmpty && getMoveTarget(board, i) !== null ? [i] : [])
       assert.ok(options.includes(from))
       values.push((options.indexOf(from) + 0.5) / options.length)
-      previousEmpty = board.indexOf(0)
+      previousEmpty = board.tiles.indexOf(0)
       board = moveTile(board, from)
     }
     assert.equal(isSolved(board), path === solvedPath)
@@ -65,9 +65,9 @@ test('無効な回数や乱数値を拒否し、無限の再生成もしない',
   let board = createSolvedBoard(3)
   let previousEmpty = -1
   const values = path.map(from => {
-    const options = board.flatMap((_, i) => i !== previousEmpty && getMoveTarget(board, i) !== null ? [i] : [])
+    const options = board.tiles.flatMap((_, i) => i !== previousEmpty && getMoveTarget(board, i) !== null ? [i] : [])
     const value = (options.indexOf(from) + 0.5) / options.length
-    previousEmpty = board.indexOf(0)
+    previousEmpty = board.tiles.indexOf(0)
     board = moveTile(board, from)
     return value
   })

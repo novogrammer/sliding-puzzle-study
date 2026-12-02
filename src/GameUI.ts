@@ -1,5 +1,6 @@
 import { formatTime } from './PlaySession.ts'
 import type { BoardSize } from './puzzle.ts'
+import { isBoardSize } from './puzzle.ts'
 import type { PlayPhase } from './PlaySession.ts'
 
 export class GameUI {
@@ -35,7 +36,8 @@ export class GameUI {
   listen(onSize: (size: BoardSize) => void, onStart: () => void, onReturn: () => void): () => void {
     const change = (event: Event) => {
       const input = event.target as HTMLInputElement
-      if (this.phase === 'ready' && input.checked) onSize(Number(input.value) as BoardSize)
+      const size = Number(input.value)
+      if (this.phase === 'ready' && input.checked && isBoardSize(size)) onSize(size)
     }
     const click = () => {
       if (this.button.disabled) return

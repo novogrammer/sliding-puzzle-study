@@ -13,13 +13,13 @@ export function generateShuffle(size: BoardSize, count: number, random: () => nu
     let previousEmpty = -1
     const steps: number[] = []
     for (let step = 0; step < count; step++) {
-      const candidates = board.flatMap((_, index) => (
+      const candidates = board.tiles.flatMap((_, index) => (
         index !== previousEmpty && getMoveTarget(board, index) !== null ? [index] : []
       ))
       const value = random()
       if (value < 0 || value >= 1 || !Number.isFinite(value)) throw new RangeError('Invalid random value')
       const from = candidates[Math.floor(value * candidates.length)]
-      previousEmpty = board.indexOf(0)
+      previousEmpty = board.tiles.indexOf(0)
       board = moveTile(board, from)!
       steps.push(from)
     }

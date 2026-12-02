@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test": "npm run test:types && node --experimental-strip-types --test tests/*.test.mjs",
+    "test:types": "tsc --ignoreConfig --noEmit --strict --skipLibCheck --module esnext --moduleResolution bundler --target esnext --allowImportingTsExtensions tests/board.types.ts",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },

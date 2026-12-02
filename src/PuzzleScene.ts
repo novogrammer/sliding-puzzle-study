@@ -139,7 +139,7 @@ export class PuzzleScene extends Phaser.Scene {
           Math.floor(index / size) * sourceSize, sourceSize, sourceSize)
       }
     }
-    this.session.board.forEach((value, index) => {
+    this.session.board.tiles.forEach((value, index) => {
       if (value === EMPTY) return
       const { x, y } = cellPosition(index, size)
       const image = this.add.image(x, y, TEXTURE, this.frame(value))
@@ -185,7 +185,7 @@ export class PuzzleScene extends Phaser.Scene {
     // 描画間隔が空いても、採用した手順と最終盤面を一致させる。
     while (this.shuffleIndex < finishedSteps) {
       const from = this.shuffleSteps[this.shuffleIndex]
-      const tile = this.tiles.find(tile => tile.value === this.session.board[from])!
+      const tile = this.tiles.find(tile => tile.value === this.session.board.tiles[from])!
       const to = getMoveTarget(this.session.board, from)!
       const { x, y } = cellPosition(to, this.session.size)
       tile.image.setPosition(x, y)
@@ -202,7 +202,7 @@ export class PuzzleScene extends Phaser.Scene {
     const start = cellPosition(from, this.session.size)
     const end = cellPosition(to, this.session.size)
     const fraction = progress - finishedSteps
-    this.tiles.find(tile => tile.value === this.session.board[from])!.image.setPosition(
+    this.tiles.find(tile => tile.value === this.session.board.tiles[from])!.image.setPosition(
       Phaser.Math.Linear(start.x, end.x, fraction), Phaser.Math.Linear(start.y, end.y, fraction),
     )
   }
@@ -217,7 +217,7 @@ export class PuzzleScene extends Phaser.Scene {
   private pointerDown(pointer: Phaser.Input.Pointer, objects: Phaser.GameObjects.GameObject[]) {
     if (this.press || this.moving || this.session.phase !== 'playing' || !pointer.primaryDown || document.hidden) return
     const tile = this.tiles.find(tile => objects.includes(tile.image))
-    const from = tile ? this.session.board.indexOf(tile.value) : -1
+    const from = tile ? this.session.board.tiles.indexOf(tile.value) : -1
     // 空白や無効なピースを触った場合も、その指を離すまでは別の指を受け付けない。
     this.press = { pointerId: pointer.id, from, to: getMoveTarget(this.session.board, from), tile, dragging: false }
   }
