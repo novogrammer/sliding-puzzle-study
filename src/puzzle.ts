@@ -1,8 +1,7 @@
-export const BOARD_SIZE = 3
 export const EMPTY = 0
 export type BoardSize = 3 | 4
 
-export function createSolvedBoard(size: BoardSize = BOARD_SIZE): number[] {
+export function createSolvedBoard(size: BoardSize): number[] {
   return Array.from({ length: size ** 2 }, (_, index) => (index + 1) % (size ** 2))
 }
 
@@ -31,11 +30,4 @@ export function moveTile(board: readonly number[], index: number): number[] | nu
 export function isSolved(board: readonly number[]): boolean {
   return (board.length === 9 || board.length === 16)
     && board.every((tile, index) => tile === (index + 1) % board.length)
-}
-
-export function createFixedBoard(): number[] {
-  let board = createSolvedBoard()
-  // 完成状態から4手。逆順に動かせば必ず完成する検証用の固定配置。
-  for (const index of [7, 4, 3, 6]) board = moveTile(board, index)!
-  return board
 }

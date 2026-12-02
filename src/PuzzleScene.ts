@@ -29,7 +29,7 @@ interface Press {
 }
 
 export class PuzzleScene extends Phaser.Scene {
-  private session = new PlaySession()
+  private session = new PlaySession(3) // UIの初期選択。共通処理のデフォルトにはしない。
   private tiles: TileView[] = []
   private filler: Phaser.GameObjects.Image | undefined
   private press: Press | undefined
@@ -55,7 +55,7 @@ export class PuzzleScene extends Phaser.Scene {
   }
 
   create() {
-    this.session = new PlaySession()
+    this.session = new PlaySession(this.session.size)
     this.audio = new GameAudio(this.sound, this.cache.audio)
     this.audio.setHidden(document.hidden)
     this.session.setHidden(document.hidden, performance.now())

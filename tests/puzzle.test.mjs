@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createFixedBoard, createSolvedBoard, getMoveTarget, isSolved, moveTile } from '../src/puzzle.ts'
+import { createSolvedBoard, getMoveTarget, isSolved, moveTile } from '../src/puzzle.ts'
 
 test('固定盤面は合法移動で作られ、4手で完成状態に戻せる', () => {
-  let board = createFixedBoard()
+  let board = createSolvedBoard(3)
+  for (const index of [7, 4, 3, 6]) board = moveTile(board, index)
   assert.equal(isSolved(board), false)
   assert.deepEqual([...board].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8])
   for (const index of [3, 4, 7, 8]) {
     board = moveTile(board, index)
     assert.notEqual(board, null)
   }
-  assert.deepEqual(board, createSolvedBoard())
+  assert.deepEqual(board, createSolvedBoard(3))
   assert.equal(isSolved(board), true)
 })
 

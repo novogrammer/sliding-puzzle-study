@@ -4,13 +4,18 @@ import type { BoardSize } from './puzzle.ts'
 export type PlayPhase = 'ready' | 'shuffling' | 'playing' | 'result'
 
 export class PlaySession {
-  size: BoardSize = 3
-  board: readonly number[] = createSolvedBoard()
+  size: BoardSize
+  board: readonly number[]
   phase: PlayPhase = 'ready'
   moves = 0
   private elapsed = 0
   private startedAt: number | undefined
   private hidden = false
+
+  constructor(size: BoardSize) {
+    this.size = size
+    this.board = createSolvedBoard(size)
+  }
 
   selectSize(size: BoardSize): boolean {
     if (this.phase !== 'ready') return false

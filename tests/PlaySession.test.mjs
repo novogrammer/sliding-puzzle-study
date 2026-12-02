@@ -3,8 +3,8 @@ import test from 'node:test'
 import { PlaySession, formatTime } from '../src/PlaySession.ts'
 import { createSolvedBoard } from '../src/puzzle.ts'
 
-test('初期値3×3、準備中だけサイズ選択でき、シャッフルでは回数・時間が増えない', () => {
-  const session = new PlaySession()
+test('3×3を初期選択として渡し、準備中だけサイズ選択でき、シャッフルでは回数・時間が増えない', () => {
+  const session = new PlaySession(3)
   assert.equal(session.size, 3)
   assert.equal(session.selectSize(4), true)
   assert.deepEqual(session.board, createSolvedBoard(4))
@@ -24,7 +24,7 @@ test('初期値3×3、準備中だけサイズ選択でき、シャッフルで�
 })
 
 test('移動完了時だけ数え、完成時の時間を固定し、結果から戻ってもサイズを保持する', () => {
-  const session = new PlaySession()
+  const session = new PlaySession(3)
   session.selectSize(4)
   session.start()
   session.shuffleMove(14)
@@ -51,7 +51,7 @@ test('移動完了時だけ数え、完成時の時間を固定し、結果か�
 })
 
 test('バックグラウンド中を除外し、重複した可視性通知でも二重計測しない', () => {
-  const session = new PlaySession()
+  const session = new PlaySession(3)
   session.start()
   session.shuffleMove(7)
   session.beginPlaying(1_000)
@@ -71,7 +71,7 @@ test('バックグラウンド中を除外し、重複した可視性通知で�
 })
 
 test('非表示で操作解禁になっても復帰まで計測せず、完成状態のまま開始しない', () => {
-  const session = new PlaySession()
+  const session = new PlaySession(3)
   session.setHidden(true, 0)
   session.start()
   assert.equal(session.beginPlaying(500), false)

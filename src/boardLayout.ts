@@ -1,12 +1,10 @@
-import { BOARD_SIZE } from './puzzle.ts'
 import type { BoardSize } from './puzzle.ts'
 
 export const BOARD_X = 19.5
 export const BOARD_Y = 128
 export const BOARD_WIDTH = 336
-export const TILE_SIZE = BOARD_WIDTH / BOARD_SIZE
 
-export function cellPosition(index: number, size: BoardSize = BOARD_SIZE): { x: number; y: number } {
+export function cellPosition(index: number, size: BoardSize): { x: number; y: number } {
   const tileSize = BOARD_WIDTH / size
   return {
     x: BOARD_X + index % size * tileSize,
@@ -14,7 +12,7 @@ export function cellPosition(index: number, size: BoardSize = BOARD_SIZE): { x: 
   }
 }
 
-export function containsCell(index: number, x: number, y: number, size: BoardSize = BOARD_SIZE): boolean {
+export function containsCell(index: number, x: number, y: number, size: BoardSize): boolean {
   const cell = cellPosition(index, size)
   const tileSize = BOARD_WIDTH / size
   // 境界は左・上を含み、右・下を含めず、隣のマスと重複させない。
@@ -22,7 +20,7 @@ export function containsCell(index: number, x: number, y: number, size: BoardSiz
     && y >= cell.y && y < cell.y + tileSize
 }
 
-export function constrainDrag(from: number, to: number, x: number, y: number, size: BoardSize = BOARD_SIZE) {
+export function constrainDrag(from: number, to: number, x: number, y: number, size: BoardSize) {
   const start = cellPosition(from, size)
   const end = cellPosition(to, size)
   return {

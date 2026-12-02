@@ -41,7 +41,7 @@ test('完成に戻った手順は全体を破棄し、指定回数の新しい�
   const acceptedPath = [7, 4, 1, 0, 3, 6, 7, 4, 1, 0, 3, 6]
   const values = []
   for (const path of [solvedPath, acceptedPath]) {
-    let board = createSolvedBoard()
+    let board = createSolvedBoard(3)
     let previousEmpty = -1
     for (const from of path) {
       const options = board.flatMap((_, i) => i !== previousEmpty && getMoveTarget(board, i) !== null ? [i] : [])
@@ -62,7 +62,7 @@ test('無効な回数や乱数値を拒否し、無限の再生成もしない',
   for (const value of [-1, 1, NaN]) assert.throws(() => generateShuffle(3, 24, () => value), RangeError)
   // 同じ選択列を繰り返して毎回完成する乱数源。
   const path = [7, 4, 5, 8, 7, 4, 5, 8, 7, 4, 5, 8]
-  let board = createSolvedBoard()
+  let board = createSolvedBoard(3)
   let previousEmpty = -1
   const values = path.map(from => {
     const options = board.flatMap((_, i) => i !== previousEmpty && getMoveTarget(board, i) !== null ? [i] : [])
