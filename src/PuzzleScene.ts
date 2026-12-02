@@ -113,7 +113,7 @@ export class PuzzleScene extends Phaser.Scene {
     for (const { image, border } of this.tiles) {
       border.clear()
       if (showBorders) border.lineStyle(1, color, 1)
-        .strokeRect(image.x + 0.5, image.y + 0.5, this.tileSize - 1, this.tileSize - 1)
+        .strokeRect(image.x, image.y, this.tileSize, this.tileSize)
     }
   }
 
