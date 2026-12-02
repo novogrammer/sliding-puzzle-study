@@ -30,7 +30,9 @@ body {
 #app {
   --layout-unit: calc(100vw / 375);
   width: 100%;
+  min-height: 100dvh;
   margin-inline: auto;
+  background: #f1f0eb;
 
   @media (min-width: 768px) {
     --layout-unit: calc(500px / 375);
