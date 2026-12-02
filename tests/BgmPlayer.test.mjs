@@ -11,13 +11,13 @@ function setup() {
   return { ...env, player }
 }
 
-test('イントロとループを同じ音声時計で予約し、先頭補正なしで8秒をループする', () => {
+test('イントロは自然終了に任せ、開始2秒後に先頭から8秒のループを開始する', () => {
   const { player, context, sources } = setup()
   context.currentTime = 10
   player.start()
   const [intro, loop] = sources
   assert.deepEqual(intro.starts, [[10.02, 0]])
-  assert.deepEqual(intro.stops, [[12.02]])
+  assert.deepEqual(intro.stops, [])
   assert.deepEqual(loop.starts, [[12.02, 0]])
   assert.equal(loop.loop, true)
   assert.equal(loop.loopStart, 0)

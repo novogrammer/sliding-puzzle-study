@@ -43,8 +43,7 @@ export class BgmPlayer {
     this.stop()
     const when = this.context.currentTime + START_LEAD_SECONDS
     this.startedAt = when
-    const intro = this.createVoice(this.buffers.intro, when)
-    this.endVoice(intro, when + INTRO_SECONDS)
+    this.createVoice(this.buffers.intro, when)
     this.loop = this.createVoice(this.buffers.loop, when + INTRO_SECONDS, true)
   }
 
@@ -102,9 +101,4 @@ export class BgmPlayer {
     return voice
   }
 
-  private endVoice(voice: Voice, when: number) {
-    voice.gain.gain.setValueAtTime(1, when - FADE_SECONDS)
-    voice.gain.gain.linearRampToValueAtTime(0, when)
-    voice.source.stop(when)
-  }
 }
