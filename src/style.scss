@@ -1,9 +1,16 @@
 @use 'sass:math';
+@use 'sass:meta';
 
 $floor-color: #ffffff;
 
 // 375pxのレイアウトを、SPでは画面幅、PCでは幅500pxにそろえる。
 @function scaled($value) {
+  @if meta.type-of($value) != 'number' {
+    @error 'Invalid value `#{$value}`; must be a number with unit px.';
+  }
+  @if math.unit($value) != 'px' {
+    @error 'Invalid unit `#{math.unit($value)}`; only px is allowed.';
+  }
   @return calc(var(--layout-unit) * #{math.div($value, 1px)});
 }
 
