@@ -1,8 +1,8 @@
 import type { BoardSize } from './puzzle.ts'
 
-export const BOARD_X = 19.5
+export const BOARD_X = 43.5
 export const BOARD_Y = 128
-export const BOARD_WIDTH = 336
+export const BOARD_WIDTH = 288
 
 export function cellPosition(index: number, size: BoardSize): { x: number; y: number } {
   const tileSize = BOARD_WIDTH / size

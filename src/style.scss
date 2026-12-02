@@ -1,5 +1,7 @@
 @use 'sass:math';
 
+$floor-color: #ffffff;
+
 // 375pxのレイアウトを、SPでは画面幅、PCでは幅500pxにそろえる。
 @function scaled($value) {
   @return calc(var(--layout-unit) * #{math.div($value, 1px)});
@@ -32,7 +34,11 @@ body {
   width: 100%;
   min-height: 100dvh;
   margin-inline: auto;
-  background: #f1f0eb;
+  background-color: $floor-color;
+  background-image:
+    linear-gradient(to bottom, rgb(112 96 76 / 12%) #{scaled(1px)}, transparent #{scaled(1px)});
+  background-size: scaled(48px) scaled(48px);
+  background-position: center scaled(536px);
 
   @media (min-width: 768px) {
     --layout-unit: calc(500px / 375);
@@ -67,6 +73,7 @@ body {
   top: scaled(28px);
   width: 100%;
   text-align: center;
+  color: #fff4e8;
 
   h1 {
     margin: 0;
@@ -101,12 +108,12 @@ body {
     place-items: center;
     width: scaled(76px);
     height: scaled(40px);
-    border: scaled(1px) solid #74776e;
+    border: scaled(1px) solid #e2c9bd;
     border-radius: scaled(8px);
     font-size: scaled(18px);
   }
 
-  input:checked + span { background: #252723; color: #fff; }
+  input:checked + span { background: #fff4e8; color: #513b38; }
   input:focus-visible + span { outline: scaled(3px) solid #416ab1; outline-offset: scaled(3px); }
   &:disabled { opacity: 0.5; }
 }

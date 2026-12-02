@@ -11,6 +11,7 @@ import { GameAudio } from './GameAudio'
 import { Mascot } from './Mascot'
 import { MASCOT_ASSETS } from './mascotAssets'
 import { rainbowColor } from './rainbow'
+import { addGalleryBackground } from './galleryBackground'
 
 const TEXTURE = 'puzzle'
 const MOVE_DURATION_MS = 250
@@ -63,6 +64,8 @@ export class PuzzleScene extends Phaser.Scene {
     this.audio.setHidden(document.hidden)
     this.session.setHidden(document.hidden, performance.now())
     this.cameras.main.setOrigin(0, 0).setZoom(2)
+    // 壁と額縁。床の部分は透過し、HTMLの床パターンを見せる。
+    addGalleryBackground(this)
     this.add.rectangle(BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_WIDTH, 0x000000).setOrigin(0)
     this.mascot = new Mascot(this)
     this.buildBoard()

@@ -15,7 +15,7 @@ const game = new Phaser.Game({
   parent: 'game',
   width: 750,
   height: 1200,
-  backgroundColor: 0xf1f0eb,
+  transparent: true,
   input: {
     activePointers: 2,
     touch: { capture: false },
