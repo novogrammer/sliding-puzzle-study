@@ -190,3 +190,11 @@ body {
     text-align: center;
   }
 }
+
+.site-footer {
+  padding: scaled(16px) scaled(24px);
+  font-size: scaled(14px);
+  text-align: center;
+
+  a { color: inherit; }
+}
