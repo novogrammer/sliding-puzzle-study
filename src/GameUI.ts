@@ -76,7 +76,7 @@ export class GameUI {
   }
 
   updateTime(elapsedMs: number) {
-    const text = formatTime(elapsedMs)
+    const text = String(Math.floor(elapsedMs / 1000))
     if (this.time.textContent !== text) this.time.textContent = text
   }
 

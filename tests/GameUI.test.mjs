@@ -64,7 +64,11 @@ test('開始→シャッフル→プレイ→結果→開始で表示と選択�
   assert.equal(get('#result').hidden, true)
   assert.equal(get('#game-action').hidden, true)
   ui.updateTime(12_345)
-  assert.equal(get('#elapsed-time').textContent, '12.34')
+  assert.equal(get('#elapsed-time').textContent, '12')
+  ui.updateTime(12_999)
+  assert.equal(get('#elapsed-time').textContent, '12')
+  ui.updateTime(13_000)
+  assert.equal(get('#elapsed-time').textContent, '13')
   ui.showResult(12_345, 42, size)
   assert.equal(root.dataset.screen, 'result')
   assert.equal(get('#hud').hidden, true)
@@ -82,7 +86,7 @@ test('開始→シャッフル→プレイ→結果→開始で表示と選択�
   get('#game-action').emit('click')
   assert.equal(starts, 2)
   ui.show('playing', size)
-  assert.equal(get('#elapsed-time').textContent, '0.00')
+  assert.equal(get('#elapsed-time').textContent, '0')
 })
 
 test('プレイ中はサイズ変更せず、リスナーの解除後は操作を通知しない', () => {
