@@ -55,8 +55,9 @@ export class GameUI {
   show(phase: PlayPhase, size: BoardSize) {
     this.phase = phase
     this.root.dataset.screen = phase
-    this.title.hidden = phase === 'playing' || phase === 'shuffling'
-    this.title.textContent = phase === 'result' ? 'クリア' : 'スライディングパズル'
+    this.title.hidden = phase === 'playing'
+    this.title.textContent = phase === 'result' ? 'クリア'
+      : phase === 'shuffling' ? 'シャッフル中' : 'スライディングパズル'
     this.choices.hidden = phase !== 'ready'
     this.choices.disabled = phase !== 'ready'
     for (const input of this.sizes) input.checked = Number(input.value) === size
