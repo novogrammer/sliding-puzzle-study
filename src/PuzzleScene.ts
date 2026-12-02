@@ -8,6 +8,7 @@ import { PlaySession } from './PlaySession'
 import type { GameUI } from './GameUI'
 import { AUDIO_ASSETS } from './audioAssets'
 import { GameAudio } from './GameAudio'
+import { Mascot } from './Mascot'
 
 const TEXTURE = 'puzzle'
 const MOVE_DURATION_MS = 250
@@ -38,6 +39,7 @@ export class PuzzleScene extends Phaser.Scene {
   private shuffleIndex = 0
   private shuffleStartedAt = 0
   private audio: GameAudio | undefined
+  private mascot: Mascot | undefined
   private audioStarting = false
   private shuffleElapsed = 0
   private readonly ui: GameUI
@@ -59,6 +61,7 @@ export class PuzzleScene extends Phaser.Scene {
     this.session.setHidden(document.hidden, performance.now())
     this.cameras.main.setOrigin(0, 0).setZoom(2)
     this.add.rectangle(BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_WIDTH, 0x000000).setOrigin(0)
+    this.mascot = new Mascot(this)
     this.buildBoard()
     this.ui.show('ready', this.session.size)
 
@@ -84,6 +87,8 @@ export class PuzzleScene extends Phaser.Scene {
       this.cancelPress()
       this.audio?.destroy()
       this.audio = undefined
+      this.mascot?.destroy()
+      this.mascot = undefined
       unsubscribe()
       window.removeEventListener('blur', cancel)
       document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -98,6 +103,7 @@ export class PuzzleScene extends Phaser.Scene {
   }
 
   update() {
+    this.mascot?.update()
     if (this.session.phase === 'shuffling' && !document.hidden && !this.audioStarting) this.updateShuffle()
     if (this.session.phase === 'playing') this.ui.updateTime(this.session.elapsedAt(performance.now()))
     const showBorders = this.session.phase === 'playing'
@@ -155,6 +161,7 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.session.phase !== 'ready') return
     const steps = generateShuffle(this.session.size, SHUFFLE_COUNTS[this.session.size])
     if (!this.session.start()) return
+    this.mascot?.reset()
     this.buildBoard()
     this.shuffleSteps = steps
     this.shuffleIndex = 0
@@ -202,6 +209,7 @@ export class PuzzleScene extends Phaser.Scene {
 
   private returnToReady() {
     if (!this.session.returnToReady()) return
+    this.mascot?.reset()
     this.buildBoard()
     this.ui.show('ready', this.session.size)
   }
@@ -286,6 +294,7 @@ export class PuzzleScene extends Phaser.Scene {
     this.audio?.finish()
     for (const tile of this.tiles) tile.border.clear()
     this.filler!.setVisible(true)
+    this.mascot?.celebrate()
     this.ui.showResult(this.session.elapsedAt(performance.now()), this.session.moves, this.session.size)
   }
 }
