@@ -9,6 +9,7 @@ import type { GameUI } from './GameUI'
 import { AUDIO_ASSETS } from './audioAssets'
 import { GameAudio } from './GameAudio'
 import { Mascot } from './Mascot'
+import { MASCOT_ASSETS } from './mascotAssets'
 import { rainbowColor } from './rainbow'
 
 const TEXTURE = 'puzzle'
@@ -52,6 +53,7 @@ export class PuzzleScene extends Phaser.Scene {
 
   preload() {
     this.load.image(TEXTURE, imageUrl)
+    for (const asset of MASCOT_ASSETS) this.load.image(asset.key, asset.url)
     for (const asset of AUDIO_ASSETS) this.load.audio(asset.key, asset.url)
   }
 
