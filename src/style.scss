@@ -136,6 +136,7 @@ body {
 }
 
 #result {
+  outline: none;
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -167,7 +168,7 @@ body {
   pointer-events: auto;
 
   &:disabled { opacity: 0.5; cursor: default; }
-  &:focus-visible { outline: scaled(3px) solid #416ab1; outline-offset: scaled(3px); }
+  &:focus { outline: none; }
 }
 
 .preview {
