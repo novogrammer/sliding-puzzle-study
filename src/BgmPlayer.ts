@@ -3,7 +3,6 @@ export const BEATS_PER_BAR = 4
 export const BAR_SECONDS = 60 / BGM_BPM * BEATS_PER_BAR
 export const INTRO_SECONDS = BAR_SECONDS
 export const LOOP_SECONDS = BAR_SECONDS * 4
-export const OUTRO_SECONDS = BAR_SECONDS * 2
 const START_LEAD_SECONDS = 0.02
 const FADE_SECONDS = 0.01
 
@@ -21,12 +20,6 @@ interface Voice {
 export function nextBarTime(now: number, loopStartedAt: number): number {
   if (now < loopStartedAt) return loopStartedAt
   return loopStartedAt + (Math.floor((now - loopStartedAt) / BAR_SECONDS + 1e-9) + 1) * BAR_SECONDS
-}
-
-// 同梱MP3のiTunSMPB: 48kHz・priming 528フレーム。
-// デコーダーが既に余白を除去している場合は二重にトリミングしない。
-export function musicOffset(duration: number, musicSeconds: number): number {
-  return duration - musicSeconds > 0.05 ? 528 / 48_000 : 0
 }
 
 // PhaserのAudioContext・デコード済みキャッシュを共有するBGM専用の予約再生。
@@ -50,9 +43,9 @@ export class BgmPlayer {
     this.stop()
     const when = this.context.currentTime + START_LEAD_SECONDS
     this.startedAt = when
-    const intro = this.createVoice(this.buffers.intro, when, INTRO_SECONDS)
+    const intro = this.createVoice(this.buffers.intro, when)
     this.endVoice(intro, when + INTRO_SECONDS)
-    this.loop = this.createVoice(this.buffers.loop, when + INTRO_SECONDS, LOOP_SECONDS, true)
+    this.loop = this.createVoice(this.buffers.loop, when + INTRO_SECONDS, true)
   }
 
   elapsedSeconds(): number {
@@ -68,7 +61,7 @@ export class BgmPlayer {
     this.loop.gain.gain.setValueAtTime(1, when)
     this.loop.gain.gain.linearRampToValueAtTime(0, when + FADE_SECONDS)
     this.loop.source.stop(when + FADE_SECONDS)
-    this.createVoice(this.buffers.outro, when, OUTRO_SECONDS)
+    this.createVoice(this.buffers.outro, when)
     return when
   }
 
@@ -85,15 +78,14 @@ export class BgmPlayer {
     this.outroAt = undefined
   }
 
-  private createVoice(buffer: AudioBuffer, when: number, musicSeconds: number, loop = false): Voice {
+  private createVoice(buffer: AudioBuffer, when: number, loop = false): Voice {
     const source = this.context.createBufferSource()
     const gain = this.context.createGain()
     source.buffer = buffer
     source.loop = loop
-    const offset = musicOffset(buffer.duration, musicSeconds)
     if (loop) {
-      source.loopStart = offset
-      source.loopEnd = offset + LOOP_SECONDS
+      source.loopStart = 0
+      source.loopEnd = LOOP_SECONDS
     }
     source.connect(gain)
     gain.connect(this.destination)
@@ -106,7 +98,7 @@ export class BgmPlayer {
       gain.disconnect()
       this.voices.delete(voice)
     }
-    source.start(when, offset)
+    source.start(when, 0)
     return voice
   }
 

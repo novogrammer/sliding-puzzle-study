@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BgmPlayer, musicOffset, nextBarTime } from '../src/BgmPlayer.ts'
+import { BgmPlayer, nextBarTime } from '../src/BgmPlayer.ts'
 import { fakeAudio } from './helpers/fakeAudio.mjs'
 
 function setup() {
@@ -11,16 +11,16 @@ function setup() {
   return { ...env, player }
 }
 
-test('イントロとループを同じ音声時計で事前予約し、ファイル余白をループに含めない', () => {
+test('イントロとループを同じ音声時計で予約し、先頭補正なしで8秒をループする', () => {
   const { player, context, sources } = setup()
   context.currentTime = 10
   player.start()
   const [intro, loop] = sources
-  assert.deepEqual(intro.starts, [[10.02, 0.011]])
+  assert.deepEqual(intro.starts, [[10.02, 0]])
   assert.deepEqual(intro.stops, [[12.02]])
-  assert.deepEqual(loop.starts, [[12.02, 0.011]])
+  assert.deepEqual(loop.starts, [[12.02, 0]])
   assert.equal(loop.loop, true)
-  assert.equal(loop.loopStart, 0.011)
+  assert.equal(loop.loopStart, 0)
   assert.ok(Math.abs(loop.loopEnd - loop.loopStart - 8) < 1e-12)
   // イントロ完了イベントやフレーム更新を呼ばずにループが予約されている。
   assert.equal(sources.length, 2)
@@ -32,7 +32,7 @@ test('次の小節境界でアウトロを予約し、ループの4小節終端�
   context.currentTime = 3
   const when = player.finish()
   assert.equal(when, 4.02)
-  assert.deepEqual(sources[2].starts, [[when, 0.011]])
+  assert.deepEqual(sources[2].starts, [[when, 0]])
   assert.equal(sources[1].stops[0][0], when + 0.01)
   assert.ok(when < sources[1].starts[0][0] + 8)
   const outro = sources[2]
@@ -82,10 +82,4 @@ test('次のスタートと破棄で、予約中のアウトロも含めて停�
   assert.equal(player.elapsedSeconds(), 0)
   assert.equal(player.finish(), undefined)
   player.stop()
-})
-
-test('デコード済みの余白除去の有無に応じて開始位置を変える', () => {
-  assert.equal(musicOffset(2, 2), 0)
-  assert.equal(musicOffset(8, 8), 0)
-  assert.equal(musicOffset(8.064, 8), 0.011)
 })
