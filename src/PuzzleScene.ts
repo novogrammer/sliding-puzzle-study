@@ -9,6 +9,7 @@ import type { GameUI } from './GameUI'
 import { AUDIO_ASSETS } from './audioAssets'
 import { GameAudio } from './GameAudio'
 import { Mascot } from './Mascot'
+import { rainbowColor } from './rainbow'
 
 const TEXTURE = 'puzzle'
 const MOVE_DURATION_MS = 250
@@ -108,8 +109,7 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.session.phase === 'playing') this.ui.updateTime(this.session.elapsedAt(performance.now()))
     const showBorders = this.session.phase === 'playing'
       || (this.session.phase === 'shuffling' && this.shuffleElapsed >= SHUFFLE_PREVIEW_MS)
-    const hue = ((this.time.now - this.hueStartedAt) % 1_000) / 1_000
-    const color = Phaser.Display.Color.HSVToRGB(hue, 1, 1).color
+    const color = rainbowColor(this.time.now - this.hueStartedAt)
     for (const { image, border } of this.tiles) {
       border.clear()
       if (showBorders) border.lineStyle(1, color, 1)
