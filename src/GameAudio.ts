@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import { BgmPlayer } from './BgmPlayer.ts'
+import { isWebAudioSoundManager } from './soundManager.ts'
 
 export class GameAudio {
   private readonly manager: Phaser.Sound.BaseSoundManager
@@ -15,10 +16,9 @@ export class GameAudio {
     this.manager = manager
     // 一時的なウインドウblurではなく、ページ非表示に合わせて音を止める。
     manager.pauseOnBlur = false
-    if ('context' in manager && 'destination' in manager) {
-      const webAudio = manager as Phaser.Sound.WebAudioSoundManager
-      this.context = webAudio.context
-      this.bgm = new BgmPlayer(this.context, webAudio.destination, {
+    if (isWebAudioSoundManager(manager)) {
+      this.context = manager.context
+      this.bgm = new BgmPlayer(this.context, manager.destination, {
         intro: cache.get('bgm-intro'),
         loop: cache.get('bgm-loop'),
         outro: cache.get('bgm-outro'),
