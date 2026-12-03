@@ -30,11 +30,11 @@ test('タイトルへ戻る通知なしでアウトロ予約を保ち、次の�
   const env = fakeAudio()
   const audio = new GameAudio(env.manager, env.cache)
   await audio.start()
-  env.context.currentTime = 3
+  env.context.currentTime = 5
   audio.finish()
   const old = [...env.sources]
   const scheduledStop = old[1].stops[0][0]
-  env.context.currentTime = 3.5
+  env.context.currentTime = 5.5
   assert.equal(old[1].stops[0][0], scheduledStop)
   await audio.start()
   assert.equal(old.every(source => source.disconnected), true)

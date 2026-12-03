@@ -4,7 +4,7 @@ export function fakeAudio() {
   const played = []
   const stoppedKeys = []
   const buffers = {
-    'bgm-intro': { duration: 2.064 },
+    'bgm-intro': { duration: 4.056 },
     'bgm-loop': { duration: 8.064 },
     'bgm-outro': { duration: 4.056 },
   }

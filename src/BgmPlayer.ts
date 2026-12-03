@@ -1,7 +1,7 @@
 export const BGM_BPM = 120
 export const BEATS_PER_BAR = 4
 export const BAR_SECONDS = 60 / BGM_BPM * BEATS_PER_BAR
-export const INTRO_SECONDS = BAR_SECONDS
+export const INTRO_SECONDS = BAR_SECONDS * 2
 export const LOOP_SECONDS = BAR_SECONDS * 4
 const START_LEAD_SECONDS = 0.02
 const FADE_SECONDS = 0.01
